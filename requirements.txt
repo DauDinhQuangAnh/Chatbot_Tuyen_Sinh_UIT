@@ -1,6 +1,10 @@
 streamlit==1.37.1
+# Keep Streamlit's CSV preview compatible with NumPy 1.x.
+pyarrow==17.0.0
 sentence_transformers==3.0.1
 chromadb==0.5.11
+# Chroma 0.5 calls the earlier capture() API.
+posthog<6
 google-generativeai==0.8.0
 ipython==8.18.1
 tiktoken==0.7.0
@@ -11,4 +15,3 @@ langchain-community==0.3.3
 langchain-google-genai==2.0.1
 networkx
 pyvis==0.3.2
-bcrypt

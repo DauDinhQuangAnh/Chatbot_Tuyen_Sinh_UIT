@@ -2,7 +2,6 @@ from .base_chunker import BaseChunker
 import nltk
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.feature_extraction.text import TfidfVectorizer
-from sentence_transformers import SentenceTransformer
 
 class SemanticChunker(BaseChunker):
     def __init__(self, threshold=0.3, embedding_type="tfidf", model="keepitreal/vietnamese-sbert"):

@@ -1,62 +1,141 @@
-import streamlit as st
+"""Dữ liệu dùng chung cho nhập CSV và hỏi đáp trong app.py."""
+
+from io import BytesIO
+from pathlib import Path
+
 import pandas as pd
+import streamlit as st
 
-# Define dialog function
-@st.dialog("Popup Dialog")
-def open_dialog(message, func, arg):
-    st.write(message)
-    if st.button("Confirm"):
-        func(arg)
-        st.session_state.open_dialog = None
+from preprocessing import preprocess_text, remove_duplicate_rows
+from utils import divide_dataframe, process_batch
+
+DATABASE = Path("db")
+DEFAULT_COLLECTION = "rag_collection-DataOfUIT"
+EMBEDDINGS = ("keepitreal/vietnamese-sbert", "all-MiniLM-L6-v2")
+QUESTION, ANSWER = "Câu hỏi", "Câu trả lời"
+
+
+@st.cache_resource
+def database():
+    import chromadb
+
+    return chromadb.PersistentClient(path=str(DATABASE))
+
+
+@st.cache_resource
+def embedding_model(name):
+    from sentence_transformers import SentenceTransformer
+
+    return SentenceTransformer(name)
+
+
+@st.cache_data(max_entries=2, show_spinner="Đang xử lý CSV…")
+def prepare_chunks(files):
+    frames = []
+    for content in files:
+        frame = pd.read_csv(BytesIO(content), dtype=str, keep_default_na=False)
+        if not {QUESTION, ANSWER}.issubset(frame.columns):
+            raise ValueError(f"Mỗi tệp CSV cần có hai cột “{QUESTION}” và “{ANSWER}”.")
+        frames.append(frame)
+
+    data = pd.concat(frames, ignore_index=True).fillna("")
+    data[QUESTION] = data[QUESTION].str.strip()
+    data[ANSWER] = data[ANSWER].map(preprocess_text)
+    data = data[(data[QUESTION] != "") & (data[ANSWER] != "")].copy()
+    if data.empty:
+        raise ValueError("Tệp CSV không có cặp câu hỏi và câu trả lời hợp lệ.")
+    remove_duplicate_rows(data, QUESTION)
+    remove_duplicate_rows(data, ANSWER)
+
+    from chunking import SemanticChunker
+
+    chunker = SemanticChunker(embedding_type="tfidf")
+    chunks = data.assign(chunk=data[ANSWER].map(chunker.split_text))
+    return chunks.explode("chunk", ignore_index=True).dropna(subset=["chunk"])
+
+
+def select_collection():
+    if not DATABASE.is_dir():
+        return None
+
+    collections = {item.name: item for item in database().list_collections()}
+    if not collections:
+        return None
+
+    names = sorted(collections, key=lambda name: (name != DEFAULT_COLLECTION, name))
+    name = st.selectbox("Bộ dữ liệu dùng để lưu và tra cứu", names)
+    collection = collections[name]
+    if st.checkbox("Xem dữ liệu đã lưu"):
+        st.dataframe(collection.get(include=["metadatas"])["metadatas"])
+    with st.popover("Xóa bộ dữ liệu"):
+        st.warning(f"Xóa toàn bộ “{name}” khỏi máy? Thao tác này không thể hoàn tác.")
+        if st.button("Xác nhận xóa", key=f"delete-{name}"):
+            database().delete_collection(name=name)
+            st.rerun()
+    return collection
+
+
+def save_chunks(chunks, collection, model_name):
+    model = embedding_model(model_name)
+    if collection is None:
+        collection = database().get_or_create_collection(
+            name=DEFAULT_COLLECTION, metadata={"embedding_model": model_name}
+        )
+    batches = divide_dataframe(chunks, batch_size=256)
+    progress = st.progress(0, text="Đang lưu dữ liệu…")
+    try:
+        for index, batch in enumerate(batches, start=1):
+            process_batch(batch, model, collection)
+            progress.progress(index / len(batches))
+    finally:
+        progress.empty()
+    return collection.name
+
+
+def import_csv(collection, model_name):
+    version = st.session_state.get("upload_version", 0)
+    files = st.file_uploader(
+        "Nhập CSV có cột Câu hỏi và Câu trả lời",
+        type="csv",
+        accept_multiple_files=True,
+        key=f"csv-{version}",
+    )
+    if not files:
+        return
+
+    try:
+        chunks = prepare_chunks(tuple(file.getvalue() for file in files))
+    except ValueError as error:
+        st.error(f"Không thể đọc CSV. {error}")
+        return
+    except Exception:
+        st.error("Không thể tách văn bản. Hãy kiểm tra dữ liệu và bộ tách câu NLTK.")
+        return
+
+    st.dataframe(chunks)
+    if st.button(f"Lưu {len(chunks)} đoạn vào bộ dữ liệu", disabled=chunks.empty):
+        try:
+            name = save_chunks(chunks, collection, model_name)
+        except Exception:
+            st.error("Không thể lưu dữ liệu. Hãy kiểm tra mô hình embedding và Chroma.")
+            return
+        st.session_state.upload_version = version + 1
+        st.toast(f"Đã lưu dữ liệu vào {name}. Bạn có thể hỏi ngay.")
         st.rerun()
 
-    if st.button("Cancel"):
-        st.session_state.open_dialog = None
-        st.rerun()
 
-@st.dialog("Collection List", width="large")
-def list_collection(session_state, load_func, delete_func):
-    if "client" in session_state and session_state.client:
-        collections = session_state.client.list_collections()
+def data_tools():
+    collection = select_collection()
+    if collection is None:
+        st.caption("Chưa có dữ liệu. Nhập CSV để tạo bộ dữ liệu đầu tiên.")
 
-        collection_data = [
-            {
-                "Collection Name": collection.name,
-                "Metadata": str(collection.metadata)
-            }
-            for collection in collections
-        ]
+    # Các bộ dữ liệu cũ chưa lưu tên mô hình đã dùng để tạo vector.
+    metadata = (collection.metadata or {}) if collection is not None else {}
+    model_name = metadata.get("embedding_model")
+    if model_name in EMBEDDINGS:
+        st.caption(f"Mô hình embedding · {model_name}")
+    else:
+        model_name = st.selectbox("Mô hình embedding", EMBEDDINGS)
 
-        # Convert to DataFrame
-        df = pd.DataFrame(collection_data, columns=["Collection Name", "Metadata", "Action"])
-
-        head_col1, head_col2, head_col3 = st.columns([2, 2, 2])
-        with head_col1:
-            st.write("**Collection Name**")
-        with head_col2:
-            st.write("**Metadata**")
-        with head_col3:
-            st.write("**Action**")
-        st.markdown("---")
-
-        for index, row in df.iterrows():
-            col1, col2, col3, col4 = st.columns([2, 2, 1, 1])
-            with col1:
-                st.write(row["Collection Name"])
-                if st.session_state.random_collection_name == row["Collection Name"]:
-                    st.markdown("""
-                        <span style="color: red;">This collection is currently in use.</span>
-                    """, unsafe_allow_html=True)
-            with col2:
-                st.write(row["Metadata"])
-            with col3:
-                # Load button (you can modify as needed)
-                if st.button("Load", key=f"load_{index}"):
-                    load_func(row["Collection Name"])
-                    # Your load action here, such as reloading the page or setting a variable
-                    st.rerun()
-            with col4:
-                if st.button("Delete", key=f"delete_{index}"):
-                    delete_func(row["Collection Name"])
-                    st.rerun()
-            st.markdown("---")  
+    import_csv(collection, model_name)
+    return collection, model_name

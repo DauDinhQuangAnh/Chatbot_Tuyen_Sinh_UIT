@@ -40,7 +40,6 @@ def hyde_search(llm_model, encoder_model, query, collection, columns_to_answer, 
     
     hypothetical_documents = generate_hypothetical_documents(llm_model, query, num_samples)
 
-    print("hypothetical_documents", hypothetical_documents)
     aggregated_embedding = encode_hypothetical_documents(hypothetical_documents, encoder_model)
 
    

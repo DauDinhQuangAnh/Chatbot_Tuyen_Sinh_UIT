@@ -1,39 +1,26 @@
-# Drag and Drop RAG
+# Chatbot tuyển sinh UIT
 
-## Overview
+Demo trợ lý dữ liệu sắt thép nằm trong [SteelPilot](steel-agent/README.md).
 
-## Running the Application
+Ứng dụng UIT dùng một màn hình chung để hỏi đáp, nhập CSV và quản lý bộ dữ liệu.
+Mọi người mở ứng dụng đều có thể xem, thêm và xóa dữ liệu. Chỉ chạy trên máy cá nhân.
 
-### 1. Install Dependencies
-```bash
-pip install -r requirements.txt
+## Chạy ứng dụng UIT
+
+Mở PowerShell tại thư mục chứa `app.py`. Cài thư viện một lần và khởi động Streamlit.
+
+```powershell
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-### 2. Run the Streamlit App
-```bash
-streamlit run app.py
-```
+Mở [http://127.0.0.1:8501](http://127.0.0.1:8501). Để nhận câu trả lời từ Gemini,
+đặt biến môi trường `GEMINI_API_KEY` trước khi chạy ứng dụng. Các thao tác với dữ liệu
+dùng Chroma cục bộ trong thư mục `db` và không cần khóa Gemini.
 
-The app will be accessible at `http://localhost:8501`.
+## Sử dụng
 
-## Usage Instructions
-
-### Step 1: Upload Data
-Upload a CSV. You can specify which columns to index for vector-based search.
-
-### Step 2: Embedding and Storage
-The data is stored in **Chroma**, and embeddings are generated using models like `keepitreal/vietnamese-sbert` (for Vietnamese).
-
-### Step 3: LLM
-- **Gemini API** (requires a [Gemini API key](https://aistudio.google.com/app/apikey))
-
-### Step 4: Configure Chunking
-Select a chunking method to organize the content:
-- **Semantic Chunking**: Group text semantically.
-
-### Step 5: Interact with the Chatbot
-Start chatting with the bot, which will enhance responses using the retrieved content.
-
-### Search Methods
-- **Vector Search**: Based on vector similarity.
-- **Hyde Search**: Uses a generative model for improved search accuracy.
+1. Mở **Dữ liệu tuyển sinh** ngay trên màn hình chat. Chọn bộ dữ liệu có sẵn hoặc tải tệp CSV UTF-8 có hai cột `Câu hỏi` và `Câu trả lời`.
+2. Xem trước các đoạn văn rồi bấm **Lưu**. Khi dùng bộ dữ liệu cũ, chọn đúng mô hình embedding đã dùng lúc tạo bộ dữ liệu.
+3. Chọn **Vector** hoặc **HyDE** ở thanh bên và nhập câu hỏi. HyDE gọi mô hình để tạo câu trả lời giả định trước khi tìm kiếm.
+4. Để xóa một bộ dữ liệu, mở **Xóa bộ dữ liệu**, kiểm tra tên và bấm **Xác nhận xóa**.

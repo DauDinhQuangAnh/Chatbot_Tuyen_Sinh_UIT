@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SteelPilot · Trợ lý dữ liệu sắt thép</title>
+    <link rel="icon" href="/steel.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <script defer src="/icons.js"></script>
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <div id="shade"></div>
+    <aside>
+      <div class="brand">
+        <svg width="33" height="33" viewBox="0 0 36 36" fill="currentColor" aria-hidden="true">
+          <path
+            d="M2 10 18 1l16 9-8 4.5-8-4.4-8 4.4zM2 18l8-4.5 8 4.5 8-4.5 8 4.5-16 9zM2 26l8-4.5 8 4.5 8-4.5 8 4.5-16 9z"
+          /></svg
+        >SteelPilot
+      </div>
+      <button class="new" data-new><i data-lucide="plus"></i>Cuộc trò chuyện mới</button>
+      <nav>
+        <button data-view="chat"><i data-lucide="messages-square"></i>Trợ lý dữ liệu</button>
+        <button data-view="overview"><i data-lucide="layout-dashboard"></i>Tổng quan</button>
+        <button data-view="reports"><i data-lucide="files"></i>Báo cáo Excel</button>
+      </nav>
+      <div class="side-scroll">
+        <div class="section">Đã ghim</div>
+        <div id="pins"></div>
+        <div id="recent"></div>
+      </div>
+    </aside>
+    <main>
+      <header>
+        <button id="menu" class="plain" aria-label="Đóng mở thanh bên">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <b id="page"></b>
+        <div class="right"></div>
+        <span id="connection"></span>
+        <button id="help" class="plain" aria-label="Hướng dẫn"><i data-lucide="circle-help"></i></button>
+      </header>
+      <div id="scroll"><div id="content" class="wrap"></div></div>
+      <footer>
+        <div class="wrap">
+          <form>
+            <textarea
+              maxlength="500"
+              rows="1"
+              aria-label="Câu hỏi"
+              placeholder="Hỏi về tồn kho, doanh thu, đơn hàng hoặc yêu cầu xuất báo cáo…"
+            ></textarea>
+            <div class="toolbar">
+              <button type="button" id="examples">
+                <i data-lucide="sliders-horizontal"></i>Câu hỏi mẫu
+              </button>
+              <span id="mode"></span>
+              <button id="send" aria-label="Gửi câu hỏi"><i data-lucide="arrow-up"></i></button>
+            </div>
+          </form>
+          <small id="disclaimer"></small>
+        </div>
+      </footer>
+    </main>
+    <dialog>
+      <div class="dialog-header">
+        <h2></h2>
+        <button class="plain" aria-label="Đóng"><i data-lucide="x"></i></button>
+      </div>
+      <div id="info"></div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

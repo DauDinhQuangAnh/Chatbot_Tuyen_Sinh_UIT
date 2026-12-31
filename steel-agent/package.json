@@ -1,0 +1,28 @@
+{
+  "name": "steel-agent",
+  "version": "1.0.0",
+  "main": "server.js",
+  "scripts": {
+    "test": "node --test tests/agent.test.js tests/http.test.js",
+    "start": "node server.js",
+    "test:browser": "node tests/browser.mjs",
+    "format": "prettier --write \"*.js\" \"{planning,tools,public,tests}/**/*.{js,mjs,css,html}\"",
+    "check": "prettier --check \"*.js\" \"{planning,tools,public,tests}/**/*.{js,mjs,css,html}\" && npm test"
+  },
+  "private": true,
+  "engines": {
+    "node": ">=20.12"
+  },
+  "description": "SteelPilot — demo trợ lý kinh doanh sắt thép",
+  "dependencies": {
+    "@fontsource/be-vietnam-pro": "^6.0.2",
+    "better-sqlite3": "^11.10.0",
+    "exceljs": "^4.4.0",
+    "lucide": "^0.468.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.51.1",
+    "prettier": "^3.5.3"
+  },
+  "type": "module"
+}
